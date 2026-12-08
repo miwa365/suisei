@@ -1327,6 +1327,27 @@
       .js .reveal { opacity: 1; transform: none; }
     }
     /* =========================================================
+       HERO SKY（彗星と天の川のメインビジュアル）
+    ========================================================= */
+    header.hero { isolation: isolate; }
+    #hero-sky {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 100vw;
+      height: 100%;
+      transform: translateX(-50%);
+      z-index: -2;
+      pointer-events: none;
+      -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%);
+              mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%);
+      opacity: 0;
+      transition: opacity 1.6s ease;
+    }
+    #hero-sky.is-ready { opacity: 1; }
+    .hero-constellation { opacity: 0.55; }
+
+    /* =========================================================
        LANGUAGE SWITCH / 多言語
     ========================================================= */
     .lang-switch {
@@ -1378,6 +1399,37 @@
     .phrase-cn { font-family: 'Noto Serif SC', 'Shippori Mincho', serif; }
     html:lang(en) .care-body p, html:lang(fil) .care-body p { line-height: 1.95; }
 
+    .fan-account-link {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      margin-bottom: 18px;
+      padding: 8px 20px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(214, 230, 255, 0.2);
+      background: rgba(255, 255, 255, 0.03);
+      text-decoration: none;
+      transition: border-color .3s, background .3s, box-shadow .3s;
+    }
+    .fan-account-link:hover,
+    .fan-account-link:focus-visible {
+      border-color: rgba(205, 235, 255, 0.55);
+      background: rgba(143, 211, 255, 0.08);
+      box-shadow: 0 0 18px rgba(143, 211, 255, 0.2);
+    }
+    .fan-account-label {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.6rem;
+      letter-spacing: 0.24em;
+      color: var(--text-faint);
+    }
+    .fan-account-id {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.82rem;
+      letter-spacing: 0.06em;
+      color: var(--ice);
+    }
     .embed-stack { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
     .embed-open-link {
       font-family: 'Montserrat', 'Noto Serif SC', 'Shippori Mincho', sans-serif;
@@ -1411,6 +1463,8 @@
 
   <main class="main-wrapper">
     <header class="hero">
+      <!-- メインビジュアル：彗星と天の川 -->
+      <canvas id="hero-sky" aria-hidden="true"></canvas>
       <!-- 背景の7つ星（装飾） -->
       <svg class="hero-constellation" viewBox="0 0 520 220" aria-hidden="true">
         <defs>
@@ -1457,6 +1511,21 @@
 
       <a href="#personnel" class="scroll-cue">SCROLL</a>
     </header>
+
+    <section id="featured" class="reveal">
+      <div class="sec-header">
+        <span class="sec-num">00</span>
+        <h2 class="sec-title">FEATURED TRANSMISSION</h2>
+        <div class="sec-line"></div>
+      </div>
+
+      <div class="glass-panel">
+        <span class="corner-mark tl" aria-hidden="true"></span>
+        <span class="corner-mark br" aria-hidden="true"></span>
+        <p class="terminal-note" data-i18n="featuredNote">おすすめの1本をピックアップしています。</p>
+        <div class="embed-frame-box" id="featured-slot"></div>
+      </div>
+    </section>
 
     <section id="personnel" class="reveal">
       <div class="sec-header">
@@ -1592,7 +1661,7 @@
         <span class="corner-mark br" aria-hidden="true"></span>
         <div class="info-block">
           <h3 data-i18n="schedTitle">OBSERVATION SCHEDULE // 配信時間帯の目安</h3>
-          <p data-i18n="schedBody">日本時間 18:00 〜 24:00 頃にメイン枠（@sofiatori64）または予備枠（@xl0027788）にてライブ配信が行われます。直近の目標は配信アカウント10,000フォロワー到達！日本語の挨拶やコメントにも誠実に応えてくれます。</p>
+          <p data-i18n="schedBody">日本時間 17:00〜19:00 と 21:30〜24:00 頃に、メイン枠（@sofiatori64）または予備枠（@xl0027788）にてライブ配信が行われます（月曜はお休み）。直近の目標は配信アカウント10,000フォロワー到達！日本語の挨拶やコメントにも誠実に応えてくれます。</p>
         </div>
         <div class="info-block">
           <h3 data-i18n="chargeTitle">SUPPORT GUIDE // お得なWebブラウザ版チャージ</h3>
@@ -1678,10 +1747,511 @@
         【免責事項 / DISCLAIMER】<br>
         当サイトは日本の個人制作者による完全非公式のファンアーカイブであり、所属事務所・運営会社・メンバー本人とは一切関係ありません。著作権および規約遵守のため、公式画像や配信スクリーンショットの無断転載は行っておりません。
       </p>
+      <a href="https://www.tiktok.com/@suisei_fanpage" target="_blank" rel="noopener noreferrer" class="fan-account-link">
+        <span class="fan-account-label">FAN ACCOUNT // TIKTOK</span>
+        <span class="fan-account-id">@suisei_fanpage ↗</span>
+      </a>
       <p class="archive-credit">Presented by SHINMICHI ARCHIVE</p>
     </footer>
   </main>
 
+  <script>
+/* ============================================================
+   CometSky — 彗星・銀河・流れ星を描く決定論的レンダラー
+   draw(t) は同じ t なら必ず同じ絵になる（動画の書き出し用）
+   loop 秒で一周するので、ループ再生してもつなぎ目が目立たない
+   ============================================================ */
+(function (global) {
+  "use strict";
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function hash01(n, seed) {
+    let x = (n * 374761393 + seed * 668265263) | 0;
+    x = (x ^ (x >>> 13)) * 1274126177 | 0;
+    x = x ^ (x >>> 16);
+    return ((x >>> 0) % 100000) / 100000;
+  }
+  function hexToRgb(hex) {
+    const h = hex.replace("#", "");
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
+  function mix(a, b, k) { return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; }
+  function rgba(c, a) { return "rgba(" + (c[0] | 0) + "," + (c[1] | 0) + "," + (c[2] | 0) + "," + a.toFixed(3) + ")"; }
+  function gauss(r) { let u = 0, v = 0; while (u === 0) u = r(); while (v === 0) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+
+  function makeSprite(color, size) {
+    const c = document.createElement("canvas");
+    c.width = c.height = size;
+    const g = c.getContext("2d");
+    const grd = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    grd.addColorStop(0, rgba(color, 1));
+    grd.addColorStop(0.25, rgba(color, 0.55));
+    grd.addColorStop(0.6, rgba(color, 0.12));
+    grd.addColorStop(1, rgba(color, 0));
+    g.fillStyle = grd;
+    g.fillRect(0, 0, size, size);
+    return c;
+  }
+
+  const DIPPER = [[40, 70], [130, 48], [215, 62], [300, 88], [320, 160], [450, 174], [465, 92]];
+  const DIPPER_ORDER = [0, 1, 2, 3, 4, 5, 6, 3];
+
+  function create(canvas, opts) {
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width, H = canvas.height;
+    const S = Math.min(W, H) / 1080;          // 基準サイズ
+    const L = opts.loop || 30;                 // ループ秒数
+    const seed = opts.seed || 7;
+    const mode = opts.mode || "video";
+    const base = hexToRgb(opts.color || "#8FD3FF");
+    const white = [255, 255, 255];
+    const lilac = [200, 181, 255];
+    const warm = [255, 236, 205];
+    const ionCol = mix(base, white, 0.25);
+    const dustCol = mix(warm, base, 0.35);
+    const rnd = mulberry32(seed * 9973 + 17);
+
+    const spriteBase = makeSprite(mix(base, white, 0.35), 64);
+    const spriteDust = makeSprite(dustCol, 64);
+    const spriteWhite = makeSprite(white, 64);
+
+    /* ---------- 天の川（静止部分は先に描いておく） ---------- */
+    const band = document.createElement("canvas");
+    const PAD = 0.12;
+    band.width = Math.round(W * (1 + PAD * 2));
+    band.height = Math.round(H * (1 + PAD * 2));
+    (function drawBand() {
+      const g = band.getContext("2d");
+      const BW = band.width, BH = band.height;
+      const ax = -0.05 * BW, ay = (mode === "hero" ? 0.95 : 0.88) * BH;
+      const bx = 1.05 * BW, by = (mode === "hero" ? 0.10 : 0.18) * BH;
+      const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy);
+      const nx = -dy / len, ny = dx / len;
+      const width = (mode === "hero" ? 0.16 : 0.13) * Math.min(BW, BH) * (mode === "hero" ? 1.6 : 1.4);
+      g.globalCompositeOperation = "lighter";
+      // ぼんやりした星雲
+      for (let i = 0; i < 70; i++) {
+        const u = rnd(), off = gauss(rnd) * width * 0.45;
+        const x = ax + dx * u + nx * off, y = ay + dy * u + ny * off;
+        const r = (0.06 + rnd() * 0.16) * Math.min(BW, BH);
+        const col = [base, base, lilac, [143, 211, 255], mix(base, [255, 170, 210], 0.5)][(rnd() * 5) | 0];
+        const a = 0.04 + rnd() * 0.07;
+        const grd = g.createRadialGradient(x, y, 0, x, y, r);
+        grd.addColorStop(0, rgba(col, a));
+        grd.addColorStop(1, rgba(col, 0));
+        g.fillStyle = grd;
+        g.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+      // 中心の明るい光の帯
+      for (let i = 0; i < 140; i++) {
+        const u = rnd(), off = gauss(rnd) * width * 0.16;
+        const x = ax + dx * u + nx * off, y = ay + dy * u + ny * off;
+        const r = (0.03 + rnd() * 0.07) * Math.min(BW, BH);
+        const col = rnd() < 0.5 ? mix(base, white, 0.55) : mix(warm, white, 0.3);
+        const grd = g.createRadialGradient(x, y, 0, x, y, r);
+        grd.addColorStop(0, rgba(col, 0.05 + rnd() * 0.05));
+        grd.addColorStop(1, rgba(col, 0));
+        g.fillStyle = grd;
+        g.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+      // 暗い塵の筋
+      g.globalCompositeOperation = "source-over";
+      for (let i = 0; i < 60; i++) {
+        const u = rnd(), off = gauss(rnd) * width * 0.08;
+        const x = ax + dx * u + nx * off, y = ay + dy * u + ny * off;
+        const r = (0.012 + rnd() * 0.03) * Math.min(BW, BH);
+        const grd = g.createRadialGradient(x, y, 0, x, y, r);
+        grd.addColorStop(0, "rgba(2,3,10,0.28)");
+        grd.addColorStop(1, "rgba(2,3,10,0)");
+        g.fillStyle = grd;
+        g.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+      // 細かい星の粒
+      g.globalCompositeOperation = "lighter";
+      const N = Math.round((mode === "hero" ? 5200 : 7000) * (BW * BH) / (1080 * 1920));
+      for (let i = 0; i < N; i++) {
+        const u = rnd(), off = gauss(rnd) * width * 0.38;
+        const x = ax + dx * u + nx * off, y = ay + dy * u + ny * off;
+        const r = (0.35 + rnd() * rnd() * 1.4) * S;
+        const col = rnd() < 0.75 ? white : mix(base, white, 0.4);
+        g.fillStyle = rgba(col, 0.25 + rnd() * 0.6);
+        g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+      }
+    })();
+
+    /* ---------- 瞬く星（3層） ---------- */
+    const stars = [];
+    const layerDef = [
+      { n: 700, rMin: 0.4, rMax: 0.9, a: 0.6, sway: 6 },
+      { n: 170, rMin: 0.7, rMax: 1.4, a: 0.8, sway: 14 },
+      { n: 70, rMin: 1.3, rMax: 2.4, a: 1.0, sway: 26 }
+    ];
+    layerDef.forEach((Ld, li) => {
+      const n = Math.round(Ld.n * (W * H) / (1080 * 1920));
+      for (let i = 0; i < n; i++) {
+        stars.push({
+          x: rnd() * W, y: rnd() * H,
+          r: (Ld.rMin + rnd() * (Ld.rMax - Ld.rMin)) * S,
+          a: Ld.a * (0.5 + rnd() * 0.5),
+          k: 1 + ((rnd() * 5) | 0),          // ループ内の瞬き回数（整数でループが閉じる）
+          ph: rnd() * Math.PI * 2,
+          layer: li, sway: Ld.sway,
+          col: rnd() < 0.7 ? white : (rnd() < 0.5 ? mix(base, white, 0.3) : mix(lilac, white, 0.4)),
+          glint: li === 2 && rnd() < 0.6
+        });
+      }
+    });
+
+    /* ---------- 流れ星（ループ内の決まった時刻） ---------- */
+    const meteors = [];
+    const meteorCount = mode === "hero" ? 3 : 7;
+    for (let i = 0; i < meteorCount; i++) {
+      const fromRight = rnd() < 0.6;
+      meteors.push({
+        t0: (L / meteorCount) * i + rnd() * (L / meteorCount) * 0.6 + 0.4,
+        x: fromRight ? W * (0.45 + rnd() * 0.6) : W * (-0.05 + rnd() * 0.5),
+        y: H * (0.02 + rnd() * (mode === "hero" ? 0.4 : 0.45)),
+        ang: (fromRight ? 152 : 28) * Math.PI / 180 + (rnd() - 0.5) * 0.25,
+        dur: 0.7 + rnd() * 0.5,
+        speed: (900 + rnd() * 700) * S,
+        len: (220 + rnd() * 180) * S,
+        w: (1.2 + rnd() * 1.4) * S
+      });
+    }
+
+    /* ---------- 彗星の軌道 ---------- */
+    const P0 = mode === "hero" ? [1.05 * W, 0.02 * H] : [1.02 * W, 0.12 * H];
+    const P1 = mode === "hero" ? [0.62 * W, 0.10 * H] : [0.62 * W, 0.16 * H];
+    const tall = H > W;   // スマホの縦長ヒーローでは、タイトルより上を通す
+    const P2 = mode === "hero" ? (tall ? [-0.06 * W, 0.27 * H] : [0.05 * W, 0.40 * H]) : [0.06 * W, 0.46 * H];
+    // ループのつなぎ目では彗星を消す（フェードイン／アウト）
+    // 塵の放出はループ終盤で先に止める（ループ開始時に尾の残骸が出ないように）
+    function emitEnvelope(time) {
+      const u = (((time % L) + L) % L) / L;
+      const LIFE_U = (mode === "hero" ? 4.2 : 6.5) / L;
+      const e = Math.max(0, Math.min(1, u / 0.09, (1 - LIFE_U - 0.01 - u) / 0.1));
+      return e * e * (3 - 2 * e);
+    }
+    function envelope(time) {
+      const u = (((time % L) + L) % L) / L;
+      const e = Math.min(1, u / 0.09, (1 - u) / 0.09);
+      return Math.max(0, e) * Math.max(0, e) * (3 - 2 * Math.max(0, e));
+    }
+    function cometPos(time) {
+      const u = (((time % L) + L) % L) / L;
+      const v = 1 - u;
+      return [
+        v * v * P0[0] + 2 * v * u * P1[0] + u * u * P2[0],
+        v * v * P0[1] + 2 * v * u * P1[1] + u * u * P2[1]
+      ];
+    }
+    function cometDir(time) {
+      const a = cometPos(time - 0.05), b = cometPos(time + 0.05);
+      const dx = b[0] - a[0], dy = b[1] - a[1], m = Math.hypot(dx, dy) || 1;
+      return [dx / m, dy / m];
+    }
+    const coma = (mode === "hero" ? 70 : 95) * S;
+
+    function drawComet(t) {
+      const N = cometPos(t);
+      const d = cometDir(t);
+      const back = [-d[0], -d[1]];
+      const perp = [-back[1], back[0]];
+      const env = envelope(t);
+      ctx.globalCompositeOperation = "lighter";
+
+      // ダストテイル（曲がった太い尾：粒子）
+      const DT = 1 / 70, LIFE = mode === "hero" ? 4.2 : 6.5;
+      const K = Math.round(LIFE / DT);
+      const nowIdx = Math.floor(t / DT);
+      for (let k = 0; k < K; k++) {
+        const n = nowIdx - k;
+        const b = n * DT;
+        const age = t - b;
+        if (age < 0 || age > LIFE) continue;
+        const src = cometPos(b);
+        const sd = cometDir(b);
+        const sb = [-sd[0], -sd[1]], sp = [-sb[1], sb[0]];
+        const r1 = hash01(n, seed), r2 = hash01(n + 7919, seed), r3 = hash01(n + 104729, seed);
+        const spread = (r1 - 0.5) * 0.9;
+        const speed = (60 + r2 * 110) * S;
+        const curve = (40 + r3 * 40) * S;  // 外側へ押し出される量（尾が曲がる）
+        const x = src[0] + sb[0] * speed * age + sp[0] * (spread * speed * age * 0.35 + curve * age * age * 0.25);
+        const y = src[1] + sb[1] * speed * age + sp[1] * (spread * speed * age * 0.35 + curve * age * age * 0.25);
+        const life = age / LIFE;
+        const alpha = (1 - life) * (1 - life) * (0.24 + r2 * 0.28) * emitEnvelope(b);
+        const size = (12 + life * 80 + r3 * 22) * S;
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(r1 < 0.55 ? spriteDust : spriteBase, x - size / 2, y - size / 2, size, size);
+      }
+      ctx.globalAlpha = 1;
+
+      // イオンテイル（まっすぐ伸びる青白い尾）
+      const ionLen = (mode === "hero" ? 760 : 980) * S;
+      for (let i = 0; i < 18; i++) {
+        const r = hash01(i * 31 + 5, seed);
+        const wob = Math.sin((t / L) * Math.PI * 2 * (2 + (i % 3)) + i) * 0.018;
+        const ang = (r - 0.5) * 0.14 + wob;
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        const dir = [back[0] * ca - back[1] * sa, back[0] * sa + back[1] * ca];
+        const pp = [-dir[1], dir[0]];
+        const len = ionLen * (0.6 + r * 0.45);
+        const w0 = (1.5 + r * 4) * S, w1 = (14 + r * 46) * S;
+        const tip = [N[0] + dir[0] * len, N[1] + dir[1] * len];
+        const grd = ctx.createLinearGradient(N[0], N[1], tip[0], tip[1]);
+        grd.addColorStop(0, rgba(mix(ionCol, white, 0.5), 0.16 * env));
+        grd.addColorStop(0.3, rgba(ionCol, 0.07 * env));
+        grd.addColorStop(1, rgba(ionCol, 0));
+        ctx.fillStyle = grd;
+        ctx.beginPath();
+        ctx.moveTo(N[0] + pp[0] * w0, N[1] + pp[1] * w0);
+        ctx.lineTo(tip[0] + pp[0] * w1, tip[1] + pp[1] * w1);
+        ctx.lineTo(tip[0] - pp[0] * w1, tip[1] - pp[1] * w1);
+        ctx.lineTo(N[0] - pp[0] * w0, N[1] - pp[1] * w0);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // 尾に沿ったやわらかい光
+      for (let i = 0; i < 26; i++) {
+        const f = i / 26;
+        const px = N[0] + back[0] * ionLen * 0.7 * f, py = N[1] + back[1] * ionLen * 0.7 * f;
+        const sz = (60 + f * 220) * S;
+        ctx.globalAlpha = 0.10 * (1 - f) * env;
+        ctx.drawImage(spriteBase, px - sz / 2, py - sz / 2, sz, sz);
+      }
+      ctx.globalAlpha = 1;
+      // 尾の中心の明るい筋
+      const coreTip = [N[0] + back[0] * ionLen * 0.4, N[1] + back[1] * ionLen * 0.4];
+      const cg = ctx.createLinearGradient(N[0], N[1], coreTip[0], coreTip[1]);
+      cg.addColorStop(0, rgba(white, 0.35 * env));
+      cg.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.strokeStyle = cg;
+      ctx.lineWidth = 2.2 * S;
+      ctx.beginPath(); ctx.moveTo(N[0], N[1]); ctx.lineTo(coreTip[0], coreTip[1]); ctx.stroke();
+
+      // コマ（頭部のもや）と核
+      const cgr = ctx.createRadialGradient(N[0], N[1], 0, N[0], N[1], coma);
+      cgr.addColorStop(0, rgba(white, 0.95 * env));
+      cgr.addColorStop(0.07, rgba(mix(base, white, 0.6), 0.7 * env));
+      cgr.addColorStop(0.3, rgba(base, 0.2 * env));
+      cgr.addColorStop(1, rgba(base, 0));
+      ctx.fillStyle = cgr;
+      ctx.beginPath(); ctx.arc(N[0], N[1], coma, 0, Math.PI * 2); ctx.fill();
+
+      // 核の十字のきらめき
+      const fl = (26 + 6 * Math.sin((t / L) * Math.PI * 2 * 6)) * S;
+      ctx.strokeStyle = rgba(white, 0.7 * env);
+      ctx.lineWidth = 1.2 * S;
+      ctx.beginPath();
+      ctx.moveTo(N[0] - fl, N[1]); ctx.lineTo(N[0] + fl, N[1]);
+      ctx.moveTo(N[0], N[1] - fl); ctx.lineTo(N[0], N[1] + fl);
+      ctx.stroke();
+      ctx.fillStyle = rgba(white, env);
+      ctx.beginPath(); ctx.arc(N[0], N[1], 3.6 * S, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = "source-over";
+    }
+
+    function drawMeteors(t) {
+      ctx.globalCompositeOperation = "lighter";
+      meteors.forEach(m => {
+        let dt = t - m.t0;
+        if (dt < 0) dt += L;
+        if (dt > m.dur) return;
+        const p = dt / m.dur;
+        const fade = p < 0.2 ? p / 0.2 : (1 - p) / 0.8;
+        const hx = m.x + Math.cos(m.ang) * m.speed * dt;
+        const hy = m.y + Math.sin(m.ang) * m.speed * dt;
+        const tx = hx - Math.cos(m.ang) * m.len, ty = hy - Math.sin(m.ang) * m.len;
+        const g = ctx.createLinearGradient(hx, hy, tx, ty);
+        g.addColorStop(0, rgba(white, 0.95 * fade));
+        g.addColorStop(0.2, rgba(mix(base, white, 0.5), 0.5 * fade));
+        g.addColorStop(1, rgba(base, 0));
+        ctx.strokeStyle = g;
+        ctx.lineWidth = m.w;
+        ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke();
+        const s = 22 * S;
+        ctx.globalAlpha = fade;
+        ctx.drawImage(spriteWhite, hx - s / 2, hy - s / 2, s, s);
+        ctx.globalAlpha = 1;
+      });
+      ctx.globalCompositeOperation = "source-over";
+    }
+
+    function drawStars(t) {
+      const ph = (t / L) * Math.PI * 2;
+      ctx.globalCompositeOperation = "lighter";
+      for (const s of stars) {
+        const tw = 0.55 + 0.45 * Math.sin(ph * s.k + s.ph);
+        const x = s.x + Math.sin(ph + s.layer) * s.sway * S;
+        const y = s.y + Math.cos(ph * 1 + s.layer) * s.sway * 0.5 * S;
+        const a = s.a * tw;
+        ctx.fillStyle = rgba(s.col, a);
+        ctx.beginPath(); ctx.arc(x, y, s.r, 0, Math.PI * 2); ctx.fill();
+        if (s.glint && tw > 0.75) {
+          const g = (tw - 0.75) / 0.25;
+          const len = s.r * 7 * g;
+          ctx.strokeStyle = rgba(s.col, 0.75 * g);
+          ctx.lineWidth = 0.8 * S;
+          ctx.beginPath();
+          ctx.moveTo(x - len, y); ctx.lineTo(x + len, y);
+          ctx.moveTo(x, y - len); ctx.lineTo(x, y + len);
+          ctx.stroke();
+          const hs = s.r * 10;
+          ctx.globalAlpha = 0.5 * g;
+          ctx.drawImage(spriteBase, x - hs, y - hs, hs * 2, hs * 2);
+          ctx.globalAlpha = 1;
+        }
+      }
+      ctx.globalCompositeOperation = "source-over";
+    }
+
+    function drawConstellation(t) {
+      if (opts.memberIndex === undefined || opts.memberIndex < 0) return;
+      const sc = 0.88 * W / 520;
+      const ox = W / 2 - 252.5 * sc, oy = H * 0.085;
+      const pts = DIPPER.map(p => [ox + p[0] * sc, oy + p[1] * sc]);
+      ctx.strokeStyle = "rgba(220,235,255,0.22)";
+      ctx.lineWidth = 1.2 * S;
+      ctx.setLineDash([3 * S, 6 * S]);
+      ctx.beginPath();
+      DIPPER_ORDER.forEach((i, k) => { k ? ctx.lineTo(pts[i][0], pts[i][1]) : ctx.moveTo(pts[i][0], pts[i][1]); });
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalCompositeOperation = "lighter";
+      const pulse = 0.75 + 0.25 * Math.sin((t / L) * Math.PI * 2 * 5);
+      pts.forEach((p, i) => {
+        if (i === opts.memberIndex) {
+          const hr = 70 * S * pulse;
+          const g = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], hr);
+          g.addColorStop(0, "rgba(255,255,255,0.95)");
+          g.addColorStop(0.15, rgba(base, 0.7));
+          g.addColorStop(1, rgba(base, 0));
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(p[0], p[1], hr, 0, Math.PI * 2); ctx.fill();
+          const fl = 34 * S * pulse;
+          ctx.strokeStyle = "rgba(255,255,255,0.8)";
+          ctx.lineWidth = 1.3 * S;
+          ctx.beginPath();
+          ctx.moveTo(p[0] - fl, p[1]); ctx.lineTo(p[0] + fl, p[1]);
+          ctx.moveTo(p[0], p[1] - fl); ctx.lineTo(p[0], p[1] + fl);
+          ctx.stroke();
+          ctx.fillStyle = "#fff";
+          ctx.beginPath(); ctx.arc(p[0], p[1], 4.5 * S, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.fillStyle = "rgba(255,255,255,0.7)";
+          ctx.beginPath(); ctx.arc(p[0], p[1], 3 * S, 0, Math.PI * 2); ctx.fill();
+        }
+      });
+      ctx.globalCompositeOperation = "source-over";
+    }
+
+    function draw(t) {
+      // 空のグラデーション
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, "#02030a");
+      bg.addColorStop(0.45, rgba(mix([5, 8, 22], base, 0.16), 1));
+      bg.addColorStop(1, "#03040c");
+      ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      const glow = ctx.createRadialGradient(W * 0.75, H * 0.3, 0, W * 0.75, H * 0.3, Math.max(W, H) * 0.7);
+      glow.addColorStop(0, rgba(base, 0.16));
+      glow.addColorStop(1, rgba(base, 0));
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, W, H);
+
+      // 天の川（ゆっくり揺れる）
+      const ph = (t / L) * Math.PI * 2;
+      ctx.save();
+      ctx.translate(W / 2, H / 2);
+      ctx.rotate(Math.sin(ph) * 0.02);
+      ctx.translate(Math.cos(ph) * 10 * S, 0);
+      ctx.globalCompositeOperation = "lighter";
+      ctx.drawImage(band, -band.width / 2, -band.height / 2);
+      ctx.restore();
+      ctx.globalCompositeOperation = "source-over";
+
+      drawStars(t);
+      drawConstellation(t);
+      drawMeteors(t);
+      if (opts.comet !== false) drawComet(t);
+
+      // 中央を少し落ち着かせる（文字を載せやすく）
+      if (mode === "video") {
+        const c = ctx.createRadialGradient(W / 2, H * 0.52, 0, W / 2, H * 0.52, W * 0.75);
+        c.addColorStop(0, "rgba(0,0,0,0.22)");
+        c.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = c;
+        ctx.fillRect(0, 0, W, H);
+      }
+      // 周辺減光
+      const v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
+      v.addColorStop(0, "rgba(0,0,0,0)");
+      v.addColorStop(1, mode === "hero" ? "rgba(4,6,14,0.9)" : "rgba(0,0,0,0.55)");
+      ctx.fillStyle = v;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    return { draw: draw, loop: L };
+  }
+
+  global.CometSky = { create: create };
+})(window);
+
+  </script>
+  <script>
+    /* ---------- メインビジュアルの彗星 ---------- */
+    (function heroSky() {
+      const canvas = document.getElementById("hero-sky");
+      const hero = canvas && canvas.parentElement;
+      if (!canvas || !window.CometSky) return;
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let sky = null, start = performance.now(), visible = true, raf = 0;
+
+      function build() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        const w = Math.round(window.innerWidth * dpr);
+        const h = Math.round(hero.offsetHeight * dpr);
+        if (w < 2 || h < 2) return;
+        canvas.width = w; canvas.height = h;
+        sky = CometSky.create(canvas, { color: "#A9C8FF", seed: 5, loop: 20, mode: "hero" });
+        sky.draw(reduce ? 10 : (performance.now() - start) / 1000);
+        canvas.classList.add("is-ready");
+      }
+      function tick(now) {
+        raf = 0;
+        if (!visible || document.hidden || !sky) return;
+        sky.draw((now - start) / 1000);
+        raf = requestAnimationFrame(tick);
+      }
+      function kick() { if (!reduce && !raf) raf = requestAnimationFrame(tick); }
+
+      build();
+      kick();
+      let rt = 0, lastW = window.innerWidth;
+      window.addEventListener("resize", () => {
+        if (Math.abs(window.innerWidth - lastW) < 2 && sky) return; // スマホのアドレスバー伸縮では作り直さない
+        clearTimeout(rt);
+        rt = setTimeout(() => { lastW = window.innerWidth; build(); kick(); }, 250);
+      });
+      if ("IntersectionObserver" in window) {
+        new IntersectionObserver((es) => {
+          visible = es[0].isIntersecting;
+          if (visible) kick();
+        }).observe(hero);
+      }
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) kick(); });
+    })();
+  </script>
   <script>
     /* =========================================================
        メンバーデータ
@@ -1716,6 +2286,36 @@
           fil: {
             supportItem: "Light stick",
             desc: "24 taong gulang, ang absolute center at ace. May matipunong pangangatawan at napakahusay sumayaw, lagi niyang pinangungunahan ang grupo mula sa gitna. Signature niya ang matinding fan service, lumalapit hanggang sa harap mismo ng camera."
+          }
+        }
+      },
+      {
+        enName: "KOUKI",
+        jpName: "航希",
+        portraitSrc: "", // イラストができたら "assets/kouki.png" を指定
+        emblemColor: "#7FE3D2",
+        fanmark: "",
+        supportItem: "GGステッカー",
+        role: "SHORT JACKET & DIMPLE",
+        tiktokId: "user7147800481962",
+        tiktokLabel: "航希 (@user7147800481962)",
+        isPrivate: false,
+        featuredVideoUrl: "",
+        featuredVideoId: "7716614051521989889",
+        videoTitle: "もし心が天秤なら、私は全てをあなたに傾ける#白发 #侧颜",
+        desc: "ショート丈ジャケットがよく似合うスタイリッシュな着こなしとかわいいえくぼが魅力。配信終盤まで落ちないスタミナと情熱で盛り上げる。",
+        i18n: {
+          en: {
+            supportItem: "GG sticker",
+            desc: "His charm is his stylish look (short jackets suit him perfectly) and his cute dimples. His stamina and passion keep the energy up right to the end of the stream."
+          },
+          zh: {
+            supportItem: "GG贴纸",
+            desc: "非常适合短款夹克，穿搭时髦，还有可爱的酒窝。直到直播尾声都不掉电的体力和热情能把气氛带到最高。"
+          },
+          fil: {
+            supportItem: "GG sticker",
+            desc: "Bagay na bagay sa kanya ang short jacket at stylish siyang manamit, dagdag pa ang cute niyang dimples. Hanggang dulo ng stream, buhay pa rin ang stamina at passion niya."
           }
         }
       },
@@ -1780,36 +2380,6 @@
         }
       },
       {
-        enName: "TANJUN",
-        jpName: "単純",
-        portraitSrc: "", // イラストができたら "assets/tanjun.png" を指定
-        emblemColor: "#FF9C9C",
-        fanmark: "",
-        supportItem: "バラ",
-        role: "BRIGHT & PASSIONATE",
-        tiktokId: "yxb_0824",
-        tiktokLabel: "單純たんじゅん (@yxb_0824)",
-        isPrivate: false,
-        featuredVideoUrl: "https://vt.tiktok.com/ZSsR5m9K1/",
-        featuredVideoId: "7708050522464406805",
-        videoTitle: "世界に、私を愛してくれる人が一人足りない#伤心",
-        desc: "真っ直ぐな情熱と全力パフォーマンスでチームの空気を明るく照らす愛されキャラクター。観る者にエネルギーを届けるストレートな表現力が武器。",
-        i18n: {
-          en: {
-            supportItem: "Rose",
-            desc: "A beloved character who brightens the team's mood with straightforward passion and all-out performances. His direct expressiveness delivers energy to everyone watching."
-          },
-          zh: {
-            supportItem: "玫瑰",
-            desc: "以率直的热情和全力以赴的表演点亮团队气氛的人气担当。直击人心的表现力能把能量传递给每一位观众。"
-          },
-          fil: {
-            supportItem: "Rosas",
-            desc: "Isang minamahal na karakter na nagpapasaya sa grupo sa kanyang tapat na passion at todo-bigay na performance. Ang direkta niyang pagpapahayag ay nagbibigay ng enerhiya sa lahat ng nanonood."
-          }
-        }
-      },
-      {
         enName: "AME",
         jpName: "雨",
         portraitSrc: "", // イラストができたら "assets/ame.png" を指定
@@ -1817,12 +2387,12 @@
         fanmark: "【🌧️🍭】",
         supportItem: "ラブレター",
         role: "COOL & SWEET",
-        tiktokId: "jocelynk333",
-        tiktokLabel: "あめ 雨, 🍭 (@jocelynk333)",
+        tiktokId: "gallechiy5w",
+        tiktokLabel: "⭐あめ雨宸，🍭 (@gallechiy5w)",
         isPrivate: false,
-        featuredVideoUrl: "https://vt.tiktok.com/ZSsR5HWka/",
-        featuredVideoId: "7709147739547929876",
-        videoTitle: "Live streaming now",
+        featuredVideoUrl: "",
+        featuredVideoId: "7713159514786237717",
+        videoTitle: "谢谢，⭐#感谢遇见，🙂",
         desc: "洗練されたシルエットと繊細な表現力、そしてふとした瞬間に見せる甘い笑顔のギャップが魅力。素直で誠実な人柄や料理上手な一面も人気。",
         i18n: {
           en: {
@@ -1840,66 +2410,69 @@
         }
       },
       {
-        enName: "SHIN",
-        jpName: "真",
-        portraitSrc: "", // イラストができたら "assets/shin.png" を指定
-        emblemColor: "#E8D3A6",
+        enName: "NORI",
+        jpName: "奕辰",
+        portraitSrc: "", // イラストができたら "assets/nori.png" を指定
+        emblemColor: "#FF9C9C",
         fanmark: "",
-        supportItem: "ハート笑顔",
-        role: "ROYAL VISUAL",
-        tiktokId: "abzozxohc4",
-        tiktokLabel: "真 しん (@abzozxohc4)",
+        supportItem: "子猫のステッカー",
+        role: "TALL & FRIENDLY",
+        tiktokId: "jeannpfldlq",
+        tiktokLabel: "奕辰 のり (@jeannpfldlq)",
         isPrivate: false,
-        featuredVideoUrl: "https://vt.tiktok.com/ZSsR5seYk/",
-        featuredVideoId: "7710577096266878226",
-        videoTitle: "",
-        desc: "端正な顔立ちと気品ある立ち姿でフォーメーション全体を美しく引き締める王道ビジュアル担当。一挙手一投足に凛とした華がある。",
+        featuredVideoUrl: "",
+        featuredVideoId: "7716222095008484629",
+        videoTitle: "きらきらな時間になりますように#fyp",
+        desc: "2001年生まれ、身長183cmの長身メンバー。「のりと呼んでください」と日本のファンに自分から歩み寄ってくれる、親しみやすさが魅力。子猫のステッカーは、のりのしるし。",
         i18n: {
           en: {
-            supportItem: "Heart smile",
-            desc: "The classic visual of the group, whose handsome features and graceful presence beautifully pull the whole formation together. Every move he makes has a dignified elegance."
+            supportItem: "Kitten sticker",
+            desc: "Born in 2001 and 183 cm tall. His charm is how approachable he is, reaching out to Japanese fans himself with \"Please call me Nori.\" The kitten sticker is his signature."
           },
           zh: {
-            supportItem: "爱心笑脸",
-            desc: "端正的五官与高雅的站姿让整个队形更显精致，是正统的颜值担当。一举一动都带着凛然的光彩。"
+            supportItem: "小猫贴纸",
+            desc: "2001年出生，身高183cm的高个子成员。主动对日本粉丝说「可以叫我のり（Nori）」，亲切感十足。小猫贴纸就是他的专属标志。"
           },
           fil: {
-            supportItem: "Heart smile",
-            desc: "Ang classic na visual ng grupo. Ang gwapo niyang mukha at eleganteng tindig ay nagpapaganda sa buong formation. May dignified na ganda ang bawat galaw niya."
+            supportItem: "Kitten sticker",
+            desc: "Ipinanganak noong 2001 at 183 cm ang taas. Ang charm niya ay ang pagiging madaling lapitan, siya mismo ang lumalapit sa mga Japanese fan at nagsasabing \"Tawagin n'yo akong Nori.\" Ang kitten sticker ang kanyang tanda."
           }
         }
       },
       {
-        enName: "KOUKI",
-        jpName: "航希",
-        portraitSrc: "", // イラストができたら "assets/kouki.png" を指定
-        emblemColor: "#7FE3D2",
+        enName: "AKI",
+        jpName: "あき",
+        portraitSrc: "", // イラストができたら "assets/aki.png" を指定
+        emblemColor: "#E8D3A6",
         fanmark: "",
-        supportItem: "GGステッカー",
-        role: "SHORT JACKET & DIMPLE",
-        tiktokId: "tysinado73e",
-        tiktokLabel: "航希 (@tysinado73e)",
+        supportItem: "", // 応援アイテムが分かったら記入
+        role: "HUMBLE NEWCOMER",
+        tiktokId: "aki18710",
+        tiktokLabel: "Aki (@aki18710)",
         isPrivate: false,
-        featuredVideoUrl: "https://vt.tiktok.com/ZSsR5Vs2r/",
-        featuredVideoId: "7697598830270811400",
-        videoTitle: "#侧脸",
-        desc: "ショート丈ジャケットがよく似合うスタイリッシュな着こなしとかわいいえくぼが魅力。配信終盤まで落ちないスタミナと情熱で盛り上げる。",
+        featuredVideoUrl: "",
+        featuredVideoId: "7716541364862864647",
+        videoTitle: "#怪盜基德",
+        desc: "「ごく普通の新人配信者です」と控えめに自己紹介する、素直さが魅力の新メンバー。怪盗キッドに扮した動画など、遊び心のある一面も見せてくれる。",
         i18n: {
           en: {
-            supportItem: "GG sticker",
-            desc: "His charm is his stylish look (short jackets suit him perfectly) and his cute dimples. His stamina and passion keep the energy up right to the end of the stream."
+            desc: "A new member whose charm is his honesty, modestly introducing himself as \"just an ordinary new streamer.\" He also shows a playful side, like his video dressed as Kaito Kid."
           },
           zh: {
-            supportItem: "GG贴纸",
-            desc: "非常适合短款夹克，穿搭时髦，还有可爱的酒窝。直到直播尾声都不掉电的体力和热情能把气氛带到最高。"
+            desc: "谦虚地自我介绍说「我只是一个普通的新人主播」，坦率真诚是他的魅力。还会扮成怪盗基德拍视频，展现出调皮可爱的一面。"
           },
           fil: {
-            supportItem: "GG sticker",
-            desc: "Bagay na bagay sa kanya ang short jacket at stylish siyang manamit, dagdag pa ang cute niyang dimples. Hanggang dulo ng stream, buhay pa rin ang stamina at passion niya."
+            desc: "Bagong member na ang charm ay ang pagiging tapat, mapagpakumbaba niyang ipinakikilala ang sarili bilang \"isang ordinaryong bagong streamer lang.\" Ipinapakita rin niya ang mapaglarong side, gaya ng video niya bilang si Kaito Kid."
           }
         }
       }
     ];
+
+    /* おすすめ動画（FEATURED）：入れ替えるときは videoId と title を変更 */
+    const FEATURED_VIDEO = {
+      videoId: "7698433406014721293",
+      title: "Wait for it 😉"
+    };
 
     /* 応援フレーズ（cn をコピー。下段に各言語の意味を表示） */
     const phrasesData = [
@@ -1919,6 +2492,7 @@
     const I18N = {
       ja: {
         supportItemLabel: "応援アイテム：",
+        profilePending: "プロフィールは準備中です。",
         pickupCaption: (n, t) => n + " のピックアップTikTok動画" + t,
         embedPrompt: (n) => n + " のおすすめ動画をTikTokでチェック！フォロー＆いいねで応援しよう✨",
         playBtn: (n) => "▶ " + n + " のピックアップ動画を再生",
@@ -1934,6 +2508,7 @@
       },
       en: {
         supportItemLabel: "Support item: ",
+        profilePending: "Profile coming soon.",
         pickupCaption: (n, t) => n + "'s pickup TikTok video" + t,
         embedPrompt: (n) => "Check out " + n + "'s recommended video on TikTok! Follow & like to show your support ✨",
         playBtn: (n) => "▶ Play " + n + "'s pickup video",
@@ -1966,9 +2541,10 @@
         p5Desc: "The closing dance and farewell, where they thank the fans who stayed until the end.",
         p5Point: "A simple \"辛苦了 (thanks for your hard work)\" is the best support of all.",
         tlFoot: "* This is a rough guide. The order and content may vary by stream.",
+        featuredNote: "A hand-picked video we recommend.",
         terminalNote: "Cheer phrases you can paste straight into the live comments. Tap to copy.",
         schedTitle: "OBSERVATION SCHEDULE // Typical streaming hours",
-        schedBody: "Live streams usually run from around 18:00 to 24:00 Japan time (17:00 to 23:00 in China / the Philippines) on the main account (@sofiatori64) or the backup account (@xl0027788). The current goal is 10,000 followers on the live account! They also respond warmly to greetings and comments in Japanese.",
+        schedBody: "Live streams usually run around 17:00–19:00 and 21:30–24:00 Japan time (16:00–18:00 and 20:30–23:00 in China / the Philippines) on the main account (@sofiatori64) or the backup account (@xl0027788). Mondays are off. The current goal is 10,000 followers on the live account! They also respond warmly to greetings and comments in Japanese.",
         chargeTitle: "SUPPORT GUIDE // Save by recharging on the web",
         chargeBody: "Recharging coins through TikTok's official website instead of buying them directly in the app keeps fees down, so you can send gifts for about 25 to 30% less.",
         chargeLink: "Open TikTok's official web recharge page ↗",
@@ -1993,6 +2569,7 @@
       },
       zh: {
         supportItemLabel: "应援道具：",
+        profilePending: "个人资料准备中。",
         pickupCaption: (n, t) => n + " 的精选TikTok视频" + t,
         embedPrompt: (n) => "去TikTok看看" + n + "的推荐视频！关注＋点赞来应援吧✨",
         playBtn: (n) => "▶ 播放" + n + "的精选视频",
@@ -2025,9 +2602,10 @@
         p5Desc: "压轴舞蹈和告别，向看到最后的粉丝表达感谢。",
         p5Point: "一句「辛苦了」就是最好的应援。",
         tlFoot: "※ 仅供参考，顺序和内容可能因直播而异。",
+        featuredNote: "精选推荐视频。",
         terminalNote: "可以直接粘贴到直播评论区的应援短句。点击即可复制。",
         schedTitle: "OBSERVATION SCHEDULE // 直播时间参考",
-        schedBody: "通常在日本时间18:00〜24:00左右（北京时间17:00〜23:00）于主账号（@sofiatori64）或备用账号（@xl0027788）进行直播。当前目标是直播账号达到10,000粉丝！他们也会真诚回应日语问候和评论。",
+        schedBody: "通常在日本时间17:00〜19:00和21:30〜24:00左右（北京时间16:00〜18:00和20:30〜23:00）于主账号（@sofiatori64）或备用账号（@xl0027788）进行直播，周一休息。当前目标是直播账号达到10,000粉丝！他们也会真诚回应日语问候和评论。",
         chargeTitle: "SUPPORT GUIDE // 网页版充值更划算",
         chargeBody: "比起在TikTok App内直接购买金币，通过官方网页版充值手续费更低，送应援礼物可以便宜约25〜30%。",
         chargeLink: "打开TikTok官方网页充值页面 ↗",
@@ -2052,6 +2630,7 @@
       },
       fil: {
         supportItemLabel: "Support item: ",
+        profilePending: "Paparating pa ang profile.",
         pickupCaption: (n, t) => "Pickup TikTok video ni " + n + t,
         embedPrompt: (n) => "Panoorin ang recommended video ni " + n + " sa TikTok! Mag-follow at mag-like para sumuporta ✨",
         playBtn: (n) => "▶ I-play ang pickup video ni " + n,
@@ -2084,9 +2663,10 @@
         p5Desc: "Ang closing dance at paalam, kung saan nagpapasalamat sila sa mga fan na nanood hanggang dulo.",
         p5Point: "Ang simpleng \"辛苦了 (salamat sa pagod niyo)\" ang pinakamagandang suporta.",
         tlFoot: "* Gabay lamang ito. Maaaring mag-iba ang ayos at nilalaman depende sa live.",
+        featuredNote: "Isang piniling video na inirerekomenda namin.",
         terminalNote: "Mga cheer phrase na puwedeng i-paste diretso sa live comments. I-tap para kopyahin.",
         schedTitle: "OBSERVATION SCHEDULE // Karaniwang oras ng live",
-        schedBody: "Karaniwang may live mula mga 18:00 hanggang 24:00 Japan time (17:00 hanggang 23:00 oras sa Pilipinas) sa main account (@sofiatori64) o sa backup account (@xl0027788). Ang kasalukuyang goal ay 10,000 followers sa live account! Sinserong sumasagot din sila sa mga bati at comment sa Japanese.",
+        schedBody: "Karaniwang may live mga 17:00–19:00 at 21:30–24:00 Japan time (16:00–18:00 at 20:30–23:00 oras sa Pilipinas) sa main account (@sofiatori64) o sa backup account (@xl0027788). Walang live tuwing Lunes. Ang kasalukuyang goal ay 10,000 followers sa live account! Sinserong sumasagot din sila sa mga bati at comment sa Japanese.",
         chargeTitle: "SUPPORT GUIDE // Makatipid sa pag-recharge sa web",
         chargeBody: "Kaysa bumili ng coins direkta sa TikTok app, mas mababa ang fees kapag nag-recharge sa official website, kaya makakapagpadala ka ng gifts nang mga 25 hanggang 30% na mas mura.",
         chargeLink: "Buksan ang official web recharge page ng TikTok ↗",
@@ -2215,14 +2795,14 @@
       const videoId = (member.featuredVideoId || "").trim();
       const videoUrl = (member.featuredVideoUrl || "").trim();
 
-      if (!member.isPrivate && cleanId !== "" && videoId !== "") {
+      if (!member.isPrivate && videoId !== "") {
         const titleText = member.videoTitle ? " - " + member.videoTitle : "";
         captionEl.textContent = T("pickupCaption")(member.jpName, titleText);
         const playerSrc =
           "https://www.tiktok.com/player/v1/" +
           encodeURIComponent(videoId) +
           "?embed_from=webapp_share&music_info=1&description=1&autoplay=1&muted=1";
-        const watchUrl = videoUrl || ("https://www.tiktok.com/@" + encodeURIComponent(cleanId) + "/video/" + encodeURIComponent(videoId));
+        const watchUrl = videoUrl || (cleanId !== "" ? ("https://www.tiktok.com/@" + encodeURIComponent(cleanId) + "/video/" + encodeURIComponent(videoId)) : "https://www.tiktok.com/@sofiatori64");
         const existing = slotEl.querySelector("iframe");
         if (existing && existing.getAttribute("src") === playerSrc) {
           // 言語切替時は動画を再読込せず、リンク文言だけ更新
@@ -2282,6 +2862,18 @@
         showEmbedFallback();
       }
     });
+
+    /* ---------- おすすめ動画 ---------- */
+    (function renderFeatured() {
+      const slot = document.getElementById("featured-slot");
+      const id = (FEATURED_VIDEO.videoId || "").trim();
+      if (!id) { document.getElementById("featured").style.display = "none"; return; }
+      slot.innerHTML =
+        '<iframe class="tiktok-player-iframe" src="https://www.tiktok.com/player/v1/' + encodeURIComponent(id) +
+        '?embed_from=webapp_share&music_info=1&description=1&autoplay=0&muted=1" ' +
+        'frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share" ' +
+        'title="' + (FEATURED_VIDEO.title || "Featured TikTok") + '" allowfullscreen loading="lazy"></iframe>';
+    })();
 
     /* ---------- タブ ---------- */
     const tabsContainer = document.getElementById("tabs-nav");
@@ -2389,8 +2981,11 @@
       document.getElementById("m-jp").textContent = m.jpName;
       document.getElementById("m-en").textContent = m.enName;
       document.getElementById("m-fanmark").textContent = m.fanmark ? "FANMARK " + m.fanmark : "";
-      document.getElementById("m-support-item").textContent = T("supportItemLabel") + memberText(m, "supportItem");
-      document.getElementById("m-desc").textContent = memberText(m, "desc");
+      const supportItem = memberText(m, "supportItem");
+      const supportEl = document.getElementById("m-support-item");
+      supportEl.textContent = supportItem ? T("supportItemLabel") + supportItem : "";
+      supportEl.style.display = supportItem ? "" : "none";
+      document.getElementById("m-desc").textContent = memberText(m, "desc") || T("profilePending");
 
       const tiktokArea = document.getElementById("member-tiktok-area");
       const cleanId = (m.tiktokId || "").trim().replace(/^@/, "");
